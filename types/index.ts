@@ -35,8 +35,8 @@ export type ProductCategory =
   | "seasonal";
 
 export type DayOfWeek =
-  // | "monday"
-  "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+  | "monday"
+  | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
 export interface CartItem {
   product: Product;
@@ -97,7 +97,7 @@ export interface StoreHours {
 
 // Day labels for UI
 export const dayLabels: Record<DayOfWeek, string> = {
-  // monday: "Måndag",
+  monday: "Måndag",
   tuesday: "Tisdag",
   wednesday: "Onsdag",
   thursday: "Torsdag",
@@ -107,7 +107,7 @@ export const dayLabels: Record<DayOfWeek, string> = {
 };
 
 export const dayLabelsEn: Record<DayOfWeek, string> = {
-  // monday: "Monday",
+  monday: "Monday",
   tuesday: "Tuesday",
   wednesday: "Wednesday",
   thursday: "Thursday",

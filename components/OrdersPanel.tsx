@@ -20,7 +20,11 @@ import {
   CheckSquare,
   MessageCircle,
 } from "lucide-react";
-import { getAllOrders, sendOrderComment, updateOrderStatus } from "@/lib/orders";
+import {
+  getAllOrders,
+  sendOrderComment,
+  updateOrderStatus,
+} from "@/lib/orders";
 import { formatPrice, cn } from "@/lib/utils";
 import type { Order, OrderStatus } from "@/types";
 
@@ -61,6 +65,20 @@ function getDateString(daysFromNow: number = 0): string {
   return date.toISOString().split("T")[0];
 }
 
+function escapePrintText(value: unknown): string {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character]!,
+  );
+}
+
 export default function OrdersPanel() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,7 +86,9 @@ export default function OrdersPanel() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
-  const [dateFilter, setDateFilter] = useState<"all" | "today" | "tomorrow" | "custom">("all");
+  const [dateFilter, setDateFilter] = useState<
+    "all" | "today" | "tomorrow" | "custom"
+  >("all");
   const [customDate, setCustomDate] = useState("");
 
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
@@ -91,14 +111,18 @@ export default function OrdersPanel() {
         prev.map((order) =>
           order.id === messageOrderId
             ? {
-              ...order,
-              comments: [
-                ...(order.comments || []),
-                { message: messageText.trim(), sentAt: new Date().toISOString(), sentBy: "owner" }
-              ]
-            }
-            : order
-        )
+                ...order,
+                comments: [
+                  ...(order.comments || []),
+                  {
+                    message: messageText.trim(),
+                    sentAt: new Date().toISOString(),
+                    sentBy: "owner",
+                  },
+                ],
+              }
+            : order,
+        ),
       );
 
       // Reset
@@ -144,7 +168,10 @@ export default function OrdersPanel() {
   const [ownerComment, setOwnerComment] = useState("");
 
   // Modified handleStatusChange
-  const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+  const handleStatusChange = async (
+    orderId: string,
+    newStatus: OrderStatus,
+  ) => {
     // If confirming, show comment modal
     if (newStatus === "confirmed") {
       setPendingStatusChange({ orderId, status: newStatus });
@@ -157,8 +184,8 @@ export default function OrdersPanel() {
       await updateOrderStatus(orderId, newStatus);
       setOrders((prev) =>
         prev.map((order) =>
-          order.id === orderId ? { ...order, status: newStatus } : order
-        )
+          order.id === orderId ? { ...order, status: newStatus } : order,
+        ),
       );
     } catch (err) {
       console.error("Failed to update status:", err);
@@ -173,15 +200,19 @@ export default function OrdersPanel() {
       await updateOrderStatus(
         pendingStatusChange.orderId,
         pendingStatusChange.status,
-        ownerComment.trim() || undefined  // Pass comment
+        ownerComment.trim() || undefined, // Pass comment
       );
 
       setOrders((prev) =>
         prev.map((order) =>
           order.id === pendingStatusChange.orderId
-            ? { ...order, status: pendingStatusChange.status, ownerComment: ownerComment.trim() }
-            : order
-        )
+            ? {
+                ...order,
+                status: pendingStatusChange.status,
+                ownerComment: ownerComment.trim(),
+              }
+            : order,
+        ),
       );
 
       // Reset
@@ -195,10 +226,14 @@ export default function OrdersPanel() {
 
   const getFilterDate = (): string | null => {
     switch (dateFilter) {
-      case "today": return getDateString(0);
-      case "tomorrow": return getDateString(1);
-      case "custom": return customDate || null;
-      default: return null;
+      case "today":
+        return getDateString(0);
+      case "tomorrow":
+        return getDateString(1);
+      case "custom":
+        return customDate || null;
+      default:
+        return null;
     }
   };
 
@@ -207,7 +242,8 @@ export default function OrdersPanel() {
       order.customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.id?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+    const matchesStatus =
+      statusFilter === "all" || order.status === statusFilter;
     const filterDate = getFilterDate();
     const matchesDate = !filterDate || order.pickupDate === filterDate;
     return matchesSearch && matchesStatus && matchesDate;
@@ -217,13 +253,20 @@ export default function OrdersPanel() {
     return new Date(a.pickupDate).getTime() - new Date(b.pickupDate).getTime();
   });
 
-  const orderCounts = orders.reduce((acc, order) => {
-    acc[order.status] = (acc[order.status] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const orderCounts = orders.reduce(
+    (acc, order) => {
+      acc[order.status] = (acc[order.status] || 0) + 1;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
 
-  const todayCount = orders.filter(o => o.pickupDate === getDateString(0)).length;
-  const tomorrowCount = orders.filter(o => o.pickupDate === getDateString(1)).length;
+  const todayCount = orders.filter(
+    (o) => o.pickupDate === getDateString(0),
+  ).length;
+  const tomorrowCount = orders.filter(
+    (o) => o.pickupDate === getDateString(1),
+  ).length;
 
   const toggleSelectOrder = (orderId: string) => {
     const newSelected = new Set(selectedOrders);
@@ -236,7 +279,7 @@ export default function OrdersPanel() {
   };
 
   const selectAllVisible = () => {
-    const allIds = sortedOrders.map(o => o.id!);
+    const allIds = sortedOrders.map((o) => o.id!);
     setSelectedOrders(new Set(allIds));
   };
 
@@ -245,11 +288,13 @@ export default function OrdersPanel() {
   };
 
   const getSelectedOrders = () => {
-    return sortedOrders.filter(o => selectedOrders.has(o.id!));
+    return sortedOrders.filter((o) => selectedOrders.has(o.id!));
   };
 
   const handlePrint = () => {
-    const ordersToPrint = selectedOrders.size > 0 ? getSelectedOrders() : sortedOrders;
+    const ordersToPrint =
+      selectedOrders.size > 0 ? getSelectedOrders() : sortedOrders;
+    setError("");
 
     const printContent = `
       <!DOCTYPE html>
@@ -280,49 +325,63 @@ export default function OrdersPanel() {
       </head>
       <body>
         <h1>Orders - Lilla Sur</h1>
-        <p class="date">Printed: ${new Date().toLocaleString('en-US')} | ${ordersToPrint.length} order(s)</p>
-        ${ordersToPrint.map(order => `
+        <p class="date">Printed: ${new Date().toLocaleString("en-US")} | ${ordersToPrint.length} order(s)</p>
+        ${ordersToPrint
+          .map(
+            (order) => `
           <div class="order">
             <div class="order-header">
               <div>
-                <div class="customer-name">${order.customer.name}</div>
-                <div class="order-id">#${order.id?.slice(0, 8).toUpperCase()}</div>
+                <div class="customer-name">${escapePrintText(order.customer.name)}</div>
+                <div class="order-id">#${escapePrintText(order.id?.slice(0, 8).toUpperCase())}</div>
               </div>
-              <span class="status status-${order.status}">${statusConfig[order.status].label}</span>
+              <span class="status status-${escapePrintText(order.status)}">${escapePrintText(statusConfig[order.status]?.label || order.status)}</span>
             </div>
             <div class="pickup">
-              <strong>Pickup:</strong> ${order.pickupDate} at ${order.pickupTime}
+              <strong>Pickup:</strong> ${escapePrintText(order.pickupDate)} at ${escapePrintText(order.pickupTime)}
             </div>
             <div class="items">
-              ${order.items.map(item => `
+              ${order.items
+                .map(
+                  (item) => `
                 <div class="item">
-                  <span>${item.quantity}× ${item.productName} ${item.variantId != null ? `- ${item.variantName}` : ""}</span>
-                  <span>${item.price * item.quantity} kr</span>
+                  <span>${escapePrintText(item.quantity)}× ${escapePrintText(item.productName)} ${item.variantId != null ? `- ${escapePrintText(item.variantName)}` : ""}</span>
+                  <span>${escapePrintText(item.price * item.quantity)} kr</span>
                 </div>
-              `).join('')}
+              `,
+                )
+                .join("")}
             </div>
             <div class="total">
               <span>Total</span>
-              <span>${order.totalAmount} kr</span>
+              <span>${escapePrintText(order.totalAmount)} kr</span>
             </div>
             <div class="contact">
-              📧 ${order.customer.email} | 📞 ${order.customer.phone}
+              📧 ${escapePrintText(order.customer.email)} | 📞 ${escapePrintText(order.customer.phone)}
             </div>
-            ${order.notes ? `<div class="notes"><strong>Message:</strong> ${order.notes}</div>` : ''}
+            ${order.notes ? `<div class="notes"><strong>Message:</strong> ${escapePrintText(order.notes)}</div>` : ""}
           </div>
-        `).join('')}
+        `,
+          )
+          .join("")}
       </body>
       </html>
     `;
 
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(printContent);
-      printWindow.document.close();
-      printWindow.onload = () => {
-        printWindow.print();
-      };
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      setError(
+        "Could not open the print window. Allow pop-ups for this site and try again.",
+      );
+      return;
     }
+    printWindow.document.open();
+    printWindow.document.write(printContent);
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.document.close();
   };
 
   return (
@@ -360,8 +419,16 @@ export default function OrdersPanel() {
 
           {[
             { key: "all", label: "All", color: "bg-crust-900" },
-            { key: "today", label: `Today (${todayCount})`, color: "bg-green-600" },
-            { key: "tomorrow", label: `Tomorrow (${tomorrowCount})`, color: "bg-blue-600" },
+            {
+              key: "today",
+              label: `Today (${todayCount})`,
+              color: "bg-green-600",
+            },
+            {
+              key: "tomorrow",
+              label: `Tomorrow (${tomorrowCount})`,
+              color: "bg-blue-600",
+            },
             { key: "custom", label: "Select", color: "bg-purple-600" },
           ].map((btn) => (
             <button
@@ -371,7 +438,7 @@ export default function OrdersPanel() {
                 "px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap",
                 dateFilter === btn.key
                   ? `${btn.color} text-white`
-                  : "bg-flour-200 text-crust-600 hover:bg-flour-300"
+                  : "bg-flour-200 text-crust-600 hover:bg-flour-300",
               )}
             >
               {btn.label}
@@ -396,7 +463,7 @@ export default function OrdersPanel() {
               "px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap",
               statusFilter === "all"
                 ? "bg-crust-900 text-white"
-                : "bg-flour-200 text-crust-600 hover:bg-flour-300"
+                : "bg-flour-200 text-crust-600 hover:bg-flour-300",
             )}
           >
             All ({orders.length})
@@ -409,7 +476,7 @@ export default function OrdersPanel() {
                 "px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap",
                 statusFilter === status
                   ? statusConfig[status].color
-                  : "bg-flour-200 text-crust-600 hover:bg-flour-300"
+                  : "bg-flour-200 text-crust-600 hover:bg-flour-300",
               )}
             >
               {statusConfig[status].label} ({orderCounts[status] || 0})
@@ -429,7 +496,7 @@ export default function OrdersPanel() {
                 "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
                 selectMode
                   ? "bg-crust-900 text-white"
-                  : "bg-white text-crust-700 border border-crust-300"
+                  : "bg-white text-crust-700 border border-crust-300",
               )}
             >
               {selectMode ? "Cancel selection" : "Select for print"}
@@ -455,7 +522,9 @@ export default function OrdersPanel() {
             className="inline-flex items-center gap-2 px-4 py-2 bg-crust-900 text-white rounded-md hover:bg-crust-800 transition-colors text-sm font-medium w-full sm:w-auto justify-center"
           >
             <Printer className="w-4 h-4" />
-            {selectedOrders.size > 0 ? `Print (${selectedOrders.size})` : "Print all"}
+            {selectedOrders.size > 0
+              ? `Print (${selectedOrders.size})`
+              : "Print all"}
           </button>
         </div>
       </div>
@@ -495,7 +564,7 @@ export default function OrdersPanel() {
               key={order.id}
               className={cn(
                 "border border-flour-200 rounded-lg overflow-hidden bg-white",
-                selectedOrders.has(order.id!) && "ring-2 ring-crust-400"
+                selectedOrders.has(order.id!) && "ring-2 ring-crust-400",
               )}
             >
               <div
@@ -504,7 +573,9 @@ export default function OrdersPanel() {
                   if (selectMode) {
                     toggleSelectOrder(order.id!);
                   } else {
-                    setExpandedOrder(expandedOrder === order.id ? null : order.id!);
+                    setExpandedOrder(
+                      expandedOrder === order.id ? null : order.id!,
+                    );
                   }
                 }}
               >
@@ -532,11 +603,13 @@ export default function OrdersPanel() {
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium w-fit",
-                        statusConfig[order.status].color
+                        statusConfig[order.status].color,
                       )}
                     >
                       {statusConfig[order.status].icon}
-                      <span className="hidden xs:inline">{statusConfig[order.status].label}</span>
+                      <span className="hidden xs:inline">
+                        {statusConfig[order.status].label}
+                      </span>
                     </span>
                   </div>
                   <p className="text-xs text-crust-500">
@@ -559,13 +632,12 @@ export default function OrdersPanel() {
                     {formatPrice(order.totalAmount)}
                   </p>
 
-                  {!selectMode && (
-                    expandedOrder === order.id ? (
+                  {!selectMode &&
+                    (expandedOrder === order.id ? (
                       <ChevronUp className="w-5 h-5 text-crust-400 flex-shrink-0 hidden sm:block" />
                     ) : (
                       <ChevronDown className="w-5 h-5 text-crust-400 flex-shrink-0 hidden sm:block" />
-                    )
-                  )}
+                    ))}
                 </div>
               </div>
 
@@ -573,13 +645,21 @@ export default function OrdersPanel() {
                 <div className="p-3 sm:p-4 border-t border-flour-200 bg-flour-50">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                     <div>
-                      <h4 className="font-medium text-crust-900 mb-3 text-sm">Customer Details</h4>
+                      <h4 className="font-medium text-crust-900 mb-3 text-sm">
+                        Customer Details
+                      </h4>
                       <div className="space-y-2 text-sm">
-                        <a href={`mailto:${order.customer.email}`} className="flex items-center gap-2 text-crust-600 hover:text-crust-900 break-all">
+                        <a
+                          href={`mailto:${order.customer.email}`}
+                          className="flex items-center gap-2 text-crust-600 hover:text-crust-900 break-all"
+                        >
                           <Mail className="w-4 h-4 text-crust-400 flex-shrink-0" />
                           {order.customer.email}
                         </a>
-                        <a href={`tel:${order.customer.phone}`} className="flex items-center gap-2 text-crust-600 hover:text-crust-900">
+                        <a
+                          href={`tel:${order.customer.phone}`}
+                          className="flex items-center gap-2 text-crust-600 hover:text-crust-900"
+                        >
                           <Phone className="w-4 h-4 text-crust-400 flex-shrink-0" />
                           {order.customer.phone}
                         </a>
@@ -598,12 +678,24 @@ export default function OrdersPanel() {
                     </div>
 
                     <div>
-                      <h4 className="font-medium text-crust-900 mb-3 text-sm">Products</h4>
+                      <h4 className="font-medium text-crust-900 mb-3 text-sm">
+                        Products
+                      </h4>
                       <ul className="space-y-2">
                         {order.items.map((item, index) => (
-                          <li key={index} className="flex justify-between text-sm">
-                            <span className="text-crust-600">{item.quantity}× {item.productName} {item.variantId != null ? `- ${item.variantName}` : ""} </span>
-                            <span className="text-crust-900 font-medium">{formatPrice(item.price * item.quantity)}</span>
+                          <li
+                            key={index}
+                            className="flex justify-between text-sm"
+                          >
+                            <span className="text-crust-600">
+                              {item.quantity}× {item.productName}{" "}
+                              {item.variantId != null
+                                ? `- ${item.variantName}`
+                                : ""}{" "}
+                            </span>
+                            <span className="text-crust-900 font-medium">
+                              {formatPrice(item.price * item.quantity)}
+                            </span>
                           </li>
                         ))}
                         <li className="flex justify-between text-sm font-semibold pt-2 border-t border-flour-300">
@@ -614,28 +706,34 @@ export default function OrdersPanel() {
                     </div>
 
                     <div>
-                      <h4 className="font-medium text-crust-900 mb-3 text-sm">Update Status</h4>
+                      <h4 className="font-medium text-crust-900 mb-3 text-sm">
+                        Update Status
+                      </h4>
                       <div className="flex flex-wrap gap-2">
-                        {(Object.keys(statusConfig) as OrderStatus[]).map((status) => (
-                          <button
-                            key={status}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStatusChange(order.id!, status);
-                            }}
-                            className={cn(
-                              "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
-                              order.status === status
-                                ? statusConfig[status].color + " ring-2 ring-offset-1 ring-crust-300"
-                                : "bg-flour-200 text-crust-600 hover:bg-flour-300"
-                            )}
-                          >
-                            {statusConfig[status].label}
-                          </button>
-                        ))}
+                        {(Object.keys(statusConfig) as OrderStatus[]).map(
+                          (status) => (
+                            <button
+                              key={status}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStatusChange(order.id!, status);
+                              }}
+                              className={cn(
+                                "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                                order.status === status
+                                  ? statusConfig[status].color +
+                                      " ring-2 ring-offset-1 ring-crust-300"
+                                  : "bg-flour-200 text-crust-600 hover:bg-flour-300",
+                              )}
+                            >
+                              {statusConfig[status].label}
+                            </button>
+                          ),
+                        )}
                       </div>
                       <p className="text-xs text-crust-400 mt-4">
-                        Created: {order.createdAt instanceof Date
+                        Created:{" "}
+                        {order.createdAt instanceof Date
                           ? order.createdAt.toLocaleString("en-US")
                           : new Date(order.createdAt).toLocaleString("en-US")}
                       </p>
@@ -643,7 +741,9 @@ export default function OrdersPanel() {
                     {/* Inside expanded order details, after Update Status section */}
 
                     <div className="mt-4 pt-4 border-t border-flour-200">
-                      <h4 className="font-medium text-crust-900 mb-3 text-sm">Send Message</h4>
+                      <h4 className="font-medium text-crust-900 mb-3 text-sm">
+                        Send Message
+                      </h4>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -658,9 +758,14 @@ export default function OrdersPanel() {
                       {/* Show previous comments */}
                       {order.comments && order.comments.length > 0 && (
                         <div className="mt-3 space-y-2">
-                          <p className="text-xs text-crust-500">Previous messages:</p>
+                          <p className="text-xs text-crust-500">
+                            Previous messages:
+                          </p>
                           {order.comments.map((comment, idx) => (
-                            <div key={idx} className="p-2 bg-amber-50 rounded-lg text-sm text-amber-800">
+                            <div
+                              key={idx}
+                              className="p-2 bg-amber-50 rounded-lg text-sm text-amber-800"
+                            >
                               <p>"{comment.message}"</p>
                               <p className="text-xs text-amber-600 mt-1">
                                 {new Date(comment.sentAt).toLocaleString()}

@@ -3,6 +3,16 @@ import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
+if (
+  process.env.NEXT_PUBLIC_TEST_MODE === "true" &&
+  (process.env.NEXT_PUBLIC_PRODUCT_DATABASE !== "test-products" ||
+    process.env.NEXT_PUBLIC_ORDER_DATABASE !== "test-orders")
+) {
+  throw new Error(
+    "Test mode requires the test-products and test-orders collections.",
+  );
+}
+
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,

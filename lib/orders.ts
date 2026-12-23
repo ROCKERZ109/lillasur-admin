@@ -143,20 +143,22 @@ export async function getOrdersByDateRange(
   }
 }
 
-
 export async function sendOrderComment(
   orderId: string,
-  message: string
+  message: string,
 ): Promise<void> {
+  if (process.env.NEXT_PUBLIC_TEST_MODE === "true") {
+    throw new Error("Customer messages are disabled in test mode.");
+  }
   const orderRef = doc(db, ORDERS_COLLECTION, orderId);
 
   await updateDoc(orderRef, {
     comments: arrayUnion({
       message,
       sentAt: new Date().toISOString(),
-      sentBy: "owner"
+      sentBy: "owner",
     }),
     lastCommentAt: serverTimestamp(),
-    hasNewComment: true  // ✅ Flag for Cloud Function
+    hasNewComment: true, // ✅ Flag for Cloud Function
   });
 }

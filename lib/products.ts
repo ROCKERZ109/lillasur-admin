@@ -23,8 +23,11 @@ const PRODUCTS_COLLECTION = process.env.NEXT_PUBLIC_PRODUCT_DATABASE as string;
 // Upload image to Firebase Storage
 export async function uploadProductImage(
   file: File,
-  productId: string
+  productId: string,
 ): Promise<string> {
+  if (process.env.NEXT_PUBLIC_TEST_MODE === "true") {
+    throw new Error("Image uploads are disabled in test mode.");
+  }
   try {
     const fileExtension = file.name.split(".").pop();
     const fileName = `products/${productId}.${fileExtension}`;
@@ -42,6 +45,9 @@ export async function uploadProductImage(
 
 // Delete image from Firebase Storage
 export async function deleteProductImage(imageUrl: string): Promise<void> {
+  if (process.env.NEXT_PUBLIC_TEST_MODE === "true") {
+    throw new Error("Image deletion is disabled in test mode.");
+  }
   try {
     // Extract path from URL
     const storageRef = ref(storage, imageUrl);
@@ -55,7 +61,7 @@ export async function deleteProductImage(imageUrl: string): Promise<void> {
 // Create a new product
 export async function createProduct(
   product: Omit<Product, "id">,
-  imageFile?: File
+  imageFile?: File,
 ): Promise<string> {
   try {
     // First create the product to get an ID
@@ -83,7 +89,7 @@ export async function getProducts(): Promise<Product[]> {
   try {
     const q = query(
       collection(db, PRODUCTS_COLLECTION),
-      orderBy("category", "asc")
+      orderBy("category", "asc"),
     );
 
     const querySnapshot = await getDocs(q);
@@ -101,7 +107,7 @@ export async function getProducts(): Promise<Product[]> {
         category: data.category,
         image: data.image,
         available: data.available,
-         availableDays: data.availableDays || [],
+        availableDays: data.availableDays || [],
         featured: data.featured || false,
         allergens: data.allergens || [],
         weight: data.weight || "",
@@ -117,13 +123,13 @@ export async function getProducts(): Promise<Product[]> {
 
 // Get products by category
 export async function getProductsByCategory(
-  category: ProductCategory
+  category: ProductCategory,
 ): Promise<Product[]> {
   try {
     const q = query(
       collection(db, PRODUCTS_COLLECTION),
       where("category", "==", category),
-      where("available", "==", true)
+      where("available", "==", true),
     );
 
     const querySnapshot = await getDocs(q);
@@ -149,7 +155,7 @@ export async function getAvailableProducts(): Promise<Product[]> {
   try {
     const q = query(
       collection(db, PRODUCTS_COLLECTION),
-      where("available", "==", true)
+      where("available", "==", true),
     );
 
     const querySnapshot = await getDocs(q);
@@ -176,7 +182,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     const q = query(
       collection(db, PRODUCTS_COLLECTION),
       where("featured", "==", true),
-      where("available", "==", true)
+      where("available", "==", true),
     );
 
     const querySnapshot = await getDocs(q);
@@ -201,7 +207,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
 export async function updateProduct(
   productId: string,
   updates: Partial<Product>,
-  newImageFile?: File
+  newImageFile?: File,
 ): Promise<void> {
   try {
     const productRef = doc(db, PRODUCTS_COLLECTION, productId);
@@ -236,7 +242,7 @@ export async function deleteProduct(productId: string): Promise<void> {
 // Toggle product availability
 export async function toggleProductAvailability(
   productId: string,
-  available: boolean
+  available: boolean,
 ): Promise<void> {
   try {
     const productRef = doc(db, PRODUCTS_COLLECTION, productId);
@@ -250,7 +256,7 @@ export async function toggleProductAvailability(
 // Toggle product featured status
 export async function toggleProductFeatured(
   productId: string,
-  featured: boolean
+  featured: boolean,
 ): Promise<void> {
   try {
     const productRef = doc(db, PRODUCTS_COLLECTION, productId);

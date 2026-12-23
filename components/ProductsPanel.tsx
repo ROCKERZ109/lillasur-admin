@@ -52,6 +52,7 @@ const allergenLabels: Record<string, string> = {
 };
 
 const allDays: DayOfWeek[] = [
+  "monday",
   "tuesday",
   "wednesday",
   "thursday",
@@ -61,6 +62,7 @@ const allDays: DayOfWeek[] = [
 ];
 
 const dayLabels: Record<DayOfWeek, string> = {
+  monday: "Mon",
   tuesday: "Tue",
   wednesday: "Wed",
   thursday: "Thu",
