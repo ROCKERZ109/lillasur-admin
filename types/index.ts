@@ -1,5 +1,29 @@
 
 
+export type AnnouncementTheme = "midnight" | "flour" | "olive";
+export type AnnouncementFont = "display" | "body";
+
+export interface Announcement {
+  id: string;
+  titleSv: string;
+  title: string;
+  messageSv: string;
+  message: string;
+  image: string;
+  imageAltSv: string;
+  imageAlt: string;
+  linkUrl: string;
+  linkLabelSv: string;
+  linkLabel: string;
+  published: boolean;
+  sortOrder: number;
+  startsAt: string;
+  endsAt: string;
+  theme?: AnnouncementTheme;
+  headingFont?: AnnouncementFont;
+  bodyFont?: AnnouncementFont;
+}
+
 // Product types
 export interface Product {
   id: string;

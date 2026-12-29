@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 const typescript = require("typescript");
 
-function renderComponent(file, overrides = {}, browser = {}) {
+function renderComponent(file, overrides = {}, browser = {}, dependencies = {}) {
   let stateIndex = 0;
   const updates = [];
   const react = {
@@ -28,6 +28,7 @@ function renderComponent(file, overrides = {}, browser = {}) {
     window: browser,
     console,
     require(name) {
+      if (dependencies[name]) return dependencies[name];
       if (name === "react") return react;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
       if (name === "lucide-react") return new Proxy({}, { get: (_, icon) => icon });
@@ -55,6 +56,50 @@ test("product editor lets an administrator select Monday and all seven days", ()
   const allDays = findAll(tree, (node) => node.type === "input" && node.props.id === "all-days")[0];
   allDays.props.onChange({ target: { checked: true } });
   assert.deepEqual(Array.from(updates.at(-1)[1].availableDays), ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+});
+
+test("announcement editor previews selected palette, typefaces, and blended image", () => {
+  const form = {
+    titleSv: "Nybakat varje dag",
+    title: "Freshly baked every day",
+    messageSv: "Vi har öppet alla dagar.",
+    message: "Open every day.",
+    image: "https://example.com/bread.jpg",
+    imageAltSv: "Surdegsbröd",
+    imageAlt: "Sourdough bread",
+    linkUrl: "",
+    linkLabelSv: "",
+    linkLabel: "",
+    published: false,
+    sortOrder: 0,
+    startsAt: "",
+    endsAt: "",
+    theme: "flour",
+    headingFont: "body",
+    bodyFont: "display",
+  };
+  const dependencies = {
+    "@/lib/announcements": {},
+    "@/lib/announcement-content": { isSafeAnnouncementUrl: () => true },
+  };
+  const { tree, updates } = renderComponent(
+    "AnnouncementsPanel.tsx",
+    { 0: [], 1: false, 7: "new", 8: form, 9: "sv" },
+    {},
+    dependencies,
+  );
+  const flourPalette = findAll(tree, (node) => node.props?.["aria-label"] === "Flour palette")[0];
+  assert.equal(flourPalette.props["aria-pressed"], true);
+  flourPalette.props.onClick();
+  assert.equal(updates.findLast(([index]) => index === 8)[1].theme, "flour");
+  const headingFont = findAll(tree, (node) => node.type === "select" && node.props["aria-label"] === "Heading typeface")[0];
+  const bodyFont = findAll(tree, (node) => node.type === "select" && node.props["aria-label"] === "Body typeface")[0];
+  assert.equal(headingFont.props.value, "body");
+  assert.equal(bodyFont.props.value, "display");
+  assert.ok(findAll(tree, (node) => node.type === "div" && node.props.className?.includes("bg-[#eee6d5]")).length);
+  assert.ok(findAll(tree, (node) => node.type === "div" && node.props.className?.includes("md:to-[#eee6d5]")).length);
+  assert.ok(findAll(tree, (node) => node.type === "h4" && node.props.className?.includes("font-body")).length);
+  assert.ok(findAll(tree, (node) => node.type === "p" && node.props.className?.includes("font-display")).length);
 });
 
 const orders = [
