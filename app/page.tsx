@@ -6,12 +6,14 @@ import {
   ShoppingBag,
   LogOut,
   RefreshCw,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import OrdersPanel from "@/components/OrdersPanel";
 import ProductsPanel from "@/components/ProductsPanel";
+import AnnouncementsPanel from "@/components/AnnouncementsPanel";
 
-type Tab = "orders" | "products";
+type Tab = "orders" | "products" | "announcements";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<Tab>("orders");
@@ -122,6 +124,18 @@ export default function AdminPage() {
                   <Package className="w-4 h-4" />
                   Products
                 </button>
+                <button
+                  onClick={() => setActiveTab("announcements")}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors",
+                    activeTab === "announcements"
+                      ? "bg-crust-100 text-crust-900"
+                      : "text-crust-600 hover:bg-flour-200",
+                  )}
+                >
+                  <Megaphone className="w-4 h-4" />
+                  Announcements
+                </button>
               </nav>
             </div>
 
@@ -141,6 +155,7 @@ export default function AdminPage() {
         <div className="card p-6">
           {activeTab === "orders" && <OrdersPanel />}
           {activeTab === "products" && <ProductsPanel />}
+          {activeTab === "announcements" && <AnnouncementsPanel />}
         </div>
       </main>
     </div>
